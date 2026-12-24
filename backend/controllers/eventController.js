@@ -51,6 +51,24 @@ const getMyEvents = async (req, res) => {
   }
 };
 
+// @desc    Get all active published events for public browsing (no auth, no private emails)
+// @route   GET /api/events/public
+// @access  Public
+const getPublicEvents = async (req, res) => {
+  try {
+    const events = await Event.find({ status: 'active' })
+      .populate('organisation', 'name')
+      .populate({
+        path: 'registeredTeams',
+        select: 'name members'
+      })
+      .sort({ createdAt: -1 });
+    res.json(events);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 // @desc    Get all active published events with host details and registered teams
 // @route   GET /api/events
 // @access  Private
@@ -206,6 +224,7 @@ module.exports = {
   createEvent,
   getMyEvents,
   getActiveEvents,
+  getPublicEvents,
   registerTeamForEvent,
   unregisterTeamFromEvent,
   updateEvent,

@@ -4,6 +4,7 @@ const {
   createEvent,
   getMyEvents,
   getActiveEvents,
+  getPublicEvents,
   registerTeamForEvent,
   unregisterTeamFromEvent,
   updateEvent,
@@ -11,6 +12,9 @@ const {
 } = require('../controllers/eventController');
 const protect = require('../middleware/authMiddleware');
 const { authorize } = require('../middleware/authMiddleware');
+
+// Public route (no login required)
+router.get('/public', getPublicEvents);
 
 router.use(protect);
 

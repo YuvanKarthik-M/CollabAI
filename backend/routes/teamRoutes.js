@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   createTeam,
   getTeams,
+  getPublicTeams,
   updateTeam,
   joinTeamRequest,
   handleRequestAction,
@@ -15,6 +16,8 @@ const {
   removeMember
 } = require('../controllers/teamController');
 const protect = require('../middleware/authMiddleware'); //[cite: 1, 2, 3]
+
+router.get('/public', getPublicTeams);
 
 router.route('/')
   .get(protect, getTeams)

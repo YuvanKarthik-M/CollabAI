@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { loginUser, registerUser } from '../services/api';
 import { 
   Mail, Lock, User, LogIn, UserPlus, 
   Sparkles, MessageSquare, Eye, EyeOff, ShieldCheck,
-  GraduationCap, Building2
+  GraduationCap, Building2, ArrowLeft
 } from 'lucide-react';
 
 export default function Auth({ setUser }) {
-  const [isSignup, setIsSignup] = useState(false);
-  const [signupRole, setSignupRole] = useState('student'); // 'student' | 'organisation'
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [isSignup, setIsSignup] = useState(searchParams.get('mode') === 'signup');
+  const [signupRole, setSignupRole] = useState(
+    searchParams.get('role') === 'organisation' ? 'organisation' : 'student'
+  ); // 'student' | 'organisation'
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -17,6 +22,14 @@ export default function Auth({ setUser }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const mode = searchParams.get('mode');
+    const role = searchParams.get('role');
+    if (mode === 'signup') setIsSignup(true);
+    else if (mode === 'login') setIsSignup(false);
+    if (role === 'organisation' || role === 'student') setSignupRole(role);
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,6 +54,7 @@ export default function Auth({ setUser }) {
 
       localStorage.setItem('profile', JSON.stringify(res.data));
       setUser(res.data);
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please check your credentials.');
     } finally {
@@ -49,11 +63,17 @@ export default function Auth({ setUser }) {
   };
 
   return (
-    <div className="min-h-[85vh] flex flex-col md:flex-row items-center justify-center px-6 max-w-6xl mx-auto gap-12 lg:gap-24">
+    <div className="min-h-[80vh] flex flex-col md:flex-row items-center justify-center px-6 max-w-6xl mx-auto gap-12 lg:gap-24">
       
       {/* Left Column: Branding */}
       <div className="w-full md:w-1/2 flex flex-col justify-center text-left space-y-8">
         <div>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-blue-400 transition-colors mb-5"
+          >
+            <ArrowLeft size={14} /> Back to Teams &amp; Events
+          </Link>
           <h1 className="text-6xl lg:text-7xl font-black tracking-tight select-none flex items-center drop-shadow-[0_0_35px_rgba(59,130,246,0.75)] filter">
             <span className="text-white">Collab</span>
             <span className="text-blue-500">AI</span>

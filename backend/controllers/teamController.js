@@ -25,6 +25,22 @@ const createTeam = async (req, res) => {
   }
 };
 
+// @desc    Get all teams for public browsing (no auth, no match scores, no private emails)
+// @route   GET /api/teams/public
+const getPublicTeams = async (req, res) => {
+  try {
+    const teams = await Team.find({})
+      .select('name description eventName registeredEvent requiredSkills requiredInterests creator members isOpen createdAt')
+      .populate('creator', 'name')
+      .populate('members', 'name skills')
+      .sort({ createdAt: -1 });
+
+    res.json(teams);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 // Get teams separated into My Teams and Discover Teams
 const getTeams = async (req, res) => {
   try {
@@ -415,4 +431,4 @@ const removeMember = async (req, res) => {
   }
 };
 
-module.exports = { createTeam, getTeams, updateTeam, joinTeamRequest, handleRequestAction, getInviteCandidates, sendTeamInvite, getMyInvitations, handleInvitationAction, getTeamMessages, leaveTeam, removeMember };
+module.exports = { createTeam, getTeams, getPublicTeams, updateTeam, joinTeamRequest, handleRequestAction, getInviteCandidates, sendTeamInvite, getMyInvitations, handleInvitationAction, getTeamMessages, leaveTeam, removeMember };

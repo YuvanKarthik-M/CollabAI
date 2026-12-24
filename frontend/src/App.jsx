@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import Auth from './components/Auth.jsx';
+import PublicHome from './components/PublicHome';
 import Profile from './components/Profile';
 import Teams from './components/Team';
 import TeamDetails from './components/TeamDetails';
 import AdminDashboard from './components/AdminDashboard';
 import OrganisationDashboard from './components/OrganisationDashboard';
-import { User, ShieldCheck, Users, Building2 } from 'lucide-react';
+import { User, ShieldCheck, Users, Building2, LogIn } from 'lucide-react';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -28,14 +29,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 font-sans text-slate-100">
-      {user && (
-        <nav className="flex flex-col sm:flex-row justify-between items-center bg-slate-900 border-b border-slate-800 px-6 py-4 sticky top-0 z-40 gap-4 sm:gap-0">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="text-xl font-black text-white tracking-tight flex items-center">
-              <span>Collab</span><span className="text-blue-500">AI</span>
-            </Link>
+      <nav className="flex flex-col sm:flex-row justify-between items-center bg-slate-900 border-b border-slate-800 px-6 py-4 sticky top-0 z-40 gap-4 sm:gap-0">
+        <div className="flex items-center gap-3">
+          <Link to="/" className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center">
+            <span>Collab</span><span className="text-blue-500">AI</span>
+          </Link>
 
-            {/* Role Badge */}
+          {/* Role Badge (when logged in) */}
+          {user && (
             <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider border ${
               user.role === 'admin'
                 ? 'bg-indigo-950 text-indigo-300 border-indigo-700/80'
@@ -45,8 +46,10 @@ export default function App() {
             }`}>
               {user.role || 'student'}
             </span>
-          </div>
-          
+          )}
+        </div>
+        
+        {user ? (
           <div className="flex items-center gap-5">
             {/* Navigation items based on role */}
             {user.role === 'admin' ? (
@@ -90,13 +93,29 @@ export default function App() {
               Logout
             </button>
           </div>
-        </nav>
-      )}
+        ) : (
+          <div className="flex items-center gap-3">
+            {location.pathname !== '/login' && (
+              <Link
+                to="/login"
+                className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2 px-4 rounded-xl transition-colors flex items-center gap-1.5 shadow-md shadow-blue-600/20"
+              >
+                <LogIn size={14} /> Login
+              </Link>
+            )}
+          </div>
+        )}
+      </nav>
 
       <main className="p-6 max-w-7xl mx-auto">
         <Routes>
           {!user ? (
-            <Route path="*" element={<Auth setUser={setUser} />} />
+            /* PUBLIC ROUTES */
+            <>
+              <Route path="/" element={<PublicHome />} />
+              <Route path="/login" element={<Auth setUser={setUser} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </>
           ) : user.role === 'admin' ? (
             /* ADMIN ROUTES */
             <>
