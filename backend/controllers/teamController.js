@@ -2,24 +2,46 @@ const Team = require('../models/Team');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const { getAdminEmails } = require('../utils/adminCheck');
+const {
+  buildTeamText,
+  generateEmbedding,
+  calculateMatchScore
+} = require('../utils/embeddingMatcher');
 
 // Create a new team
 const createTeam = async (req, res) => {
   try {
     const { name, description, eventName, requiredSkills, requiredInterests } = req.body;
 
+    const cleanSkills = Array.isArray(requiredSkills)
+      ? requiredSkills
+      : (requiredSkills || '').split(',').map(s => s.trim()).filter(Boolean);
+    const cleanInterests = Array.isArray(requiredInterests)
+      ? requiredInterests
+      : (requiredInterests || '').split(',').map(i => i.trim()).filter(Boolean);
+
+    const teamText = buildTeamText({
+      requiredSkills: cleanSkills,
+      requiredInterests: cleanInterests,
+      description
+    });
+    const embedding = teamText ? await generateEmbedding(teamText) : null;
+
     const team = await Team.create({
       name,
       description,
       eventName: eventName || 'General Project',
-      requiredSkills: Array.isArray(requiredSkills) ? requiredSkills : requiredSkills.split(',').map(s => s.trim()).filter(Boolean),
-      requiredInterests: Array.isArray(requiredInterests) ? requiredInterests : requiredInterests.split(',').map(i => i.trim()).filter(Boolean),
+      requiredSkills: cleanSkills,
+      requiredInterests: cleanInterests,
       creator: req.user._id,
       members: [req.user._id],
-      isOpen: true
+      isOpen: true,
+      ...(embedding ? { embedding } : {})
     });
 
-    res.status(201).json(team);
+    const teamObj = team.toObject();
+    delete teamObj.embedding;
+    res.status(201).json(teamObj);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -44,39 +66,44 @@ const getPublicTeams = async (req, res) => {
 // Get teams separated into My Teams and Discover Teams
 const getTeams = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select('+embedding');
     const allTeams = await Team.find({})
+      .select('+embedding')
       .populate('creator', 'name email skills interests')
       .populate('members', 'name email skills interests')
       .populate('requests', 'name email skills interests')
       .populate('invitations', 'name email skills interests'); // <-- Populates invited student details
-
-    const userSkills = (user.skills || []).map(s => s.toLowerCase());
-    const userInterests = (user.interests || []).map(i => i.toLowerCase());
 
     const myTeams = [];
     const discoverTeams = [];
 
     allTeams.forEach(team => {
       const isMember = team.members.some(m => m._id.toString() === req.user._id.toString());
+      const teamObj = team.toObject();
+      const teamEmbedding = teamObj.embedding;
+      delete teamObj.embedding;
       
       if (isMember) {
-        myTeams.push(team);
+        myTeams.push(teamObj);
       } else if (team.isOpen) {
-        const teamSkills    = (team.requiredSkills    || []).map(s => s.toLowerCase());
-        const teamInterests = (team.requiredInterests || []).map(i => i.toLowerCase());
+        const {
+          matchScore,
+          matchedSkills,
+          matchedInterests,
+          matchMethod
+        } = calculateMatchScore({
+          userSkills: user.skills,
+          userInterests: user.interests,
+          userEmbedding: user.embedding,
+          teamSkills: team.requiredSkills,
+          teamInterests: team.requiredInterests,
+          teamEmbedding
+        });
 
-        const matchedSkills    = teamSkills.filter(s => userSkills.includes(s));
-        const matchedInterests = teamInterests.filter(i => userInterests.includes(i));
-
-        const skillScore    = teamSkills.length    > 0 ? matchedSkills.length    / teamSkills.length    : 0;
-
-        const matchPercentage = Math.round(skillScore * 100);
-
-        const teamObj = team.toObject();
-        teamObj.matchScore        = matchPercentage;
-        teamObj.matchedSkills     = matchedSkills;
-        teamObj.matchedInterests  = matchedInterests;
+        teamObj.matchScore       = matchScore;
+        teamObj.matchedSkills    = matchedSkills;
+        teamObj.matchedInterests = matchedInterests;
+        teamObj.matchMethod      = matchMethod;
         discoverTeams.push(teamObj);
       }
     });
@@ -117,6 +144,22 @@ const updateTeam = async (req, res) => {
       team.requiredInterests = Array.isArray(requiredInterests)
         ? requiredInterests
         : requiredInterests.split(',').map(i => i.trim()).filter(Boolean);
+    }
+
+    if (description || requiredSkills !== undefined || requiredInterests !== undefined) {
+      const teamText = buildTeamText({
+        requiredSkills: team.requiredSkills,
+        requiredInterests: team.requiredInterests,
+        description: team.description
+      });
+      if (teamText) {
+        const embedding = await generateEmbedding(teamText);
+        if (embedding) {
+          team.embedding = embedding;
+        }
+      } else {
+        team.embedding = [];
+      }
     }
 
     await team.save();
@@ -191,7 +234,7 @@ const handleRequestAction = async (req, res) => {
 // @route   GET /api/teams/:id/candidates
 const getInviteCandidates = async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id);
+    const team = await Team.findById(req.params.id).select('+embedding');
     if (!team) return res.status(404).json({ message: 'Team not found' });
 
     // Exclude existing members, already invited students, and applicants
@@ -235,28 +278,34 @@ const getInviteCandidates = async (req, res) => {
     }
 
     const rawCandidates = await User.find({ $and: andConditions })
-      .select('name email skills interests role');
+      .select('name email skills interests role +embedding');
 
-    // Compute match score for each candidate against team's required skills & interests
-    const teamSkills    = (team.requiredSkills    || []).map(s => s.trim().toLowerCase());
-    const teamInterests = (team.requiredInterests || []).map(i => i.trim().toLowerCase());
-
+    // Compute hybrid match score (embedding + exact skills/interests) for each candidate
     const candidates = rawCandidates.map(candidate => {
       const c = candidate.toObject();
-      const cSkills    = (c.skills    || []).map(s => s.trim().toLowerCase());
-      const cInterests = (c.interests || []).map(i => i.trim().toLowerCase());
+      const candidateEmbedding = c.embedding;
+      delete c.embedding;
 
-      const matchedSkills    = teamSkills.filter(s => cSkills.includes(s));
-      const matchedInterests = teamInterests.filter(i => cInterests.includes(i));
-
-      const skillScore    = teamSkills.length    > 0 ? matchedSkills.length    / teamSkills.length    : 0;
-      const matchScore    = Math.round(skillScore * 100);
+      const {
+        matchScore,
+        matchedSkills,
+        matchedInterests,
+        matchMethod
+      } = calculateMatchScore({
+        userSkills: c.skills,
+        userInterests: c.interests,
+        userEmbedding: candidateEmbedding,
+        teamSkills: team.requiredSkills,
+        teamInterests: team.requiredInterests,
+        teamEmbedding: team.embedding
+      });
 
       return {
         ...c,
         matchScore,
         matchedSkills,
-        matchedInterests
+        matchedInterests,
+        matchMethod
       };
     });
 

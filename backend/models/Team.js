@@ -11,7 +11,8 @@ const teamSchema = new mongoose.Schema({
   members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   requests: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Student -> Leader
   invitations: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Leader -> Student
-  isOpen: { type: Boolean, default: true }
+  isOpen: { type: Boolean, default: true },
+  embedding: { type: [Number], default: [], select: false }
 }, { timestamps: true });
 
 const Team = mongoose.model('Team', teamSchema);

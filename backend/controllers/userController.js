@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { buildUserProfileText, generateEmbedding } = require('../utils/embeddingMatcher');
 
 // @desc    Get user profile
 // @route   GET /api/users/profile
@@ -27,16 +28,31 @@ const updateUserProfile = async (req, res) => {
       user.name = req.body.name || user.name;
       
       // If skills/interests are passed as strings or arrays, handle them gracefully
-      if (req.body.skills) {
+      if (req.body.skills !== undefined) {
         user.skills = Array.isArray(req.body.skills) 
           ? req.body.skills 
           : req.body.skills.split(',').map(s => s.trim()).filter(Boolean);
       }
 
-      if (req.body.interests) {
+      if (req.body.interests !== undefined) {
         user.interests = Array.isArray(req.body.interests) 
           ? req.body.interests 
           : req.body.interests.split(',').map(i => i.trim()).filter(Boolean);
+      }
+
+      if (req.body.skills !== undefined || req.body.interests !== undefined) {
+        const profileText = buildUserProfileText({
+          skills: user.skills,
+          interests: user.interests
+        });
+        if (profileText) {
+          const embedding = await generateEmbedding(profileText);
+          if (embedding) {
+            user.embedding = embedding;
+          }
+        } else {
+          user.embedding = [];
+        }
       }
 
       if (req.body.password) {

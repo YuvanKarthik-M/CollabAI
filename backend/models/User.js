@@ -10,7 +10,8 @@ const userSchema = new mongoose.Schema({
     default: 'student' 
   },
   skills: [String],
-  interests: [String]
+  interests: [String],
+  embedding: { type: [Number], default: [], select: false }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
