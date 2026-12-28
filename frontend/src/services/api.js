@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API = axios.create({ baseURL: 'http://localhost:5000/api' });
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
+
+const API = axios.create({ baseURL: API_URL });
 
 // Automatically attach JWT token to headers if user is logged in
 API.interceptors.request.use((req) => {
