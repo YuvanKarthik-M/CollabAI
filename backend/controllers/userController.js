@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const { buildUserProfileText, generateEmbedding } = require('../utils/embeddingMatcher');
+const { ensureSkillEmbeddings } = require('../utils/embeddingMatcher');
 
 // @desc    Get user profile
 // @route   GET /api/users/profile
@@ -40,19 +40,8 @@ const updateUserProfile = async (req, res) => {
           : req.body.interests.split(',').map(i => i.trim()).filter(Boolean);
       }
 
-      if (req.body.skills !== undefined || req.body.interests !== undefined) {
-        const profileText = buildUserProfileText({
-          skills: user.skills,
-          interests: user.interests
-        });
-        if (profileText) {
-          const embedding = await generateEmbedding(profileText);
-          if (embedding) {
-            user.embedding = embedding;
-          }
-        } else {
-          user.embedding = [];
-        }
+      if (req.body.skills !== undefined && user.skills.length > 0) {
+        await ensureSkillEmbeddings(user.skills);
       }
 
       if (req.body.password) {

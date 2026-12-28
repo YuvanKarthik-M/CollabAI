@@ -2,7 +2,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { isAdminEmail } = require('../utils/adminCheck');
-const { buildUserProfileText, generateEmbedding } = require('../utils/embeddingMatcher');
+const { ensureSkillEmbeddings } = require('../utils/embeddingMatcher');
 
 const generateToken = (id, role) => {
   return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: '7d' });
@@ -41,11 +41,9 @@ exports.register = async (req, res) => {
 
     const cleanSkills = Array.isArray(skills) ? skills : [];
     const cleanInterests = Array.isArray(interests) ? interests : [];
-    const profileText = buildUserProfileText({
-      skills: cleanSkills,
-      interests: cleanInterests
-    });
-    const embedding = profileText ? await generateEmbedding(profileText) : null;
+    if (cleanSkills.length > 0) {
+      await ensureSkillEmbeddings(cleanSkills);
+    }
 
     const user = await User.create({
       name,
@@ -53,8 +51,7 @@ exports.register = async (req, res) => {
       password: hashedPassword,
       role: finalRole,
       skills: cleanSkills,
-      interests: cleanInterests,
-      ...(embedding ? { embedding } : {})
+      interests: cleanInterests
     });
 
     res.status(201).json({

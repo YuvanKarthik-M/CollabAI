@@ -3,9 +3,9 @@ const Message = require('../models/Message');
 const User = require('../models/User');
 const { getAdminEmails } = require('../utils/adminCheck');
 const {
-  buildTeamText,
-  generateEmbedding,
-  calculateMatchScore
+  ensureSkillEmbeddings,
+  getSkillEmbeddingsMap,
+  calculatePerSkillMatchScore
 } = require('../utils/embeddingMatcher');
 
 // Create a new team
@@ -20,12 +20,9 @@ const createTeam = async (req, res) => {
       ? requiredInterests
       : (requiredInterests || '').split(',').map(i => i.trim()).filter(Boolean);
 
-    const teamText = buildTeamText({
-      requiredSkills: cleanSkills,
-      requiredInterests: cleanInterests,
-      description
-    });
-    const embedding = teamText ? await generateEmbedding(teamText) : null;
+    if (cleanSkills.length > 0) {
+      await ensureSkillEmbeddings(cleanSkills);
+    }
 
     const team = await Team.create({
       name,
@@ -35,13 +32,10 @@ const createTeam = async (req, res) => {
       requiredInterests: cleanInterests,
       creator: req.user._id,
       members: [req.user._id],
-      isOpen: true,
-      ...(embedding ? { embedding } : {})
+      isOpen: true
     });
 
-    const teamObj = team.toObject();
-    delete teamObj.embedding;
-    res.status(201).json(teamObj);
+    res.status(201).json(team);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -66,13 +60,19 @@ const getPublicTeams = async (req, res) => {
 // Get teams separated into My Teams and Discover Teams
 const getTeams = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('+embedding');
+    const user = await User.findById(req.user._id);
     const allTeams = await Team.find({})
-      .select('+embedding')
       .populate('creator', 'name email skills interests')
       .populate('members', 'name email skills interests')
       .populate('requests', 'name email skills interests')
       .populate('invitations', 'name email skills interests'); // <-- Populates invited student details
+
+    // Load all needed per-skill embeddings in one query
+    const allSkillsToLoad = [
+      ...(user.skills || []),
+      ...allTeams.flatMap(t => t.requiredSkills || [])
+    ];
+    const skillEmbeddingsMap = await getSkillEmbeddingsMap(allSkillsToLoad);
 
     const myTeams = [];
     const discoverTeams = [];
@@ -80,9 +80,7 @@ const getTeams = async (req, res) => {
     allTeams.forEach(team => {
       const isMember = team.members.some(m => m._id.toString() === req.user._id.toString());
       const teamObj = team.toObject();
-      const teamEmbedding = teamObj.embedding;
-      delete teamObj.embedding;
-      
+
       if (isMember) {
         myTeams.push(teamObj);
       } else if (team.isOpen) {
@@ -90,19 +88,20 @@ const getTeams = async (req, res) => {
           matchScore,
           matchedSkills,
           matchedInterests,
+          skillMatches,
           matchMethod
-        } = calculateMatchScore({
+        } = calculatePerSkillMatchScore({
           userSkills: user.skills,
           userInterests: user.interests,
-          userEmbedding: user.embedding,
           teamSkills: team.requiredSkills,
           teamInterests: team.requiredInterests,
-          teamEmbedding
+          skillEmbeddingsMap
         });
 
         teamObj.matchScore       = matchScore;
         teamObj.matchedSkills    = matchedSkills;
         teamObj.matchedInterests = matchedInterests;
+        teamObj.skillMatches     = skillMatches;
         teamObj.matchMethod      = matchMethod;
         discoverTeams.push(teamObj);
       }
@@ -146,20 +145,8 @@ const updateTeam = async (req, res) => {
         : requiredInterests.split(',').map(i => i.trim()).filter(Boolean);
     }
 
-    if (description || requiredSkills !== undefined || requiredInterests !== undefined) {
-      const teamText = buildTeamText({
-        requiredSkills: team.requiredSkills,
-        requiredInterests: team.requiredInterests,
-        description: team.description
-      });
-      if (teamText) {
-        const embedding = await generateEmbedding(teamText);
-        if (embedding) {
-          team.embedding = embedding;
-        }
-      } else {
-        team.embedding = [];
-      }
+    if (requiredSkills !== undefined && team.requiredSkills.length > 0) {
+      await ensureSkillEmbeddings(team.requiredSkills);
     }
 
     await team.save();
@@ -234,7 +221,7 @@ const handleRequestAction = async (req, res) => {
 // @route   GET /api/teams/:id/candidates
 const getInviteCandidates = async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id).select('+embedding');
+    const team = await Team.findById(req.params.id);
     if (!team) return res.status(404).json({ message: 'Team not found' });
 
     // Exclude existing members, already invited students, and applicants
@@ -278,26 +265,29 @@ const getInviteCandidates = async (req, res) => {
     }
 
     const rawCandidates = await User.find({ $and: andConditions })
-      .select('name email skills interests role +embedding');
+      .select('name email skills interests role');
 
-    // Compute hybrid match score (embedding + exact skills/interests) for each candidate
+    // Load all needed per-skill embeddings in one query
+    const allSkillsToLoad = [
+      ...(team.requiredSkills || []),
+      ...rawCandidates.flatMap(c => c.skills || [])
+    ];
+    const skillEmbeddingsMap = await getSkillEmbeddingsMap(allSkillsToLoad);
+
     const candidates = rawCandidates.map(candidate => {
       const c = candidate.toObject();
-      const candidateEmbedding = c.embedding;
-      delete c.embedding;
-
       const {
         matchScore,
         matchedSkills,
         matchedInterests,
+        skillMatches,
         matchMethod
-      } = calculateMatchScore({
+      } = calculatePerSkillMatchScore({
         userSkills: c.skills,
         userInterests: c.interests,
-        userEmbedding: candidateEmbedding,
         teamSkills: team.requiredSkills,
         teamInterests: team.requiredInterests,
-        teamEmbedding: team.embedding
+        skillEmbeddingsMap
       });
 
       return {
@@ -305,6 +295,7 @@ const getInviteCandidates = async (req, res) => {
         matchScore,
         matchedSkills,
         matchedInterests,
+        skillMatches,
         matchMethod
       };
     });

@@ -1,50 +1,38 @@
+const SkillEmbedding = require('../models/SkillEmbedding');
+
 const DEFAULT_MODEL = 'gemini-embedding-001';
 const DEFAULT_DIMENSIONS = 768;
 const REQUEST_TIMEOUT_MS = 8000;
 const RETRY_DELAY_MS = 600;
 
+const normalizeSkillKey = (skill) =>
+  typeof skill === 'string' ? skill.trim().toLowerCase() : '';
+
 const normalizeList = (items = []) =>
-  (Array.isArray(items) ? items : [])
-    .map((item) => (typeof item === 'string' ? item.trim() : ''))
-    .filter(Boolean);
+  [...new Set(
+    (Array.isArray(items) ? items : [])
+      .map((item) => (typeof item === 'string' ? item.trim() : ''))
+      .filter(Boolean)
+  )];
 
-/**
- * Build canonical text describing a student's skills and interests.
- */
-const buildUserProfileText = ({ skills = [], interests = [] } = {}) => {
-  const cleanSkills = normalizeList(skills);
-  const cleanInterests = normalizeList(interests);
-  const parts = [];
-  if (cleanSkills.length > 0) parts.push(`Skills: ${cleanSkills.join(', ')}`);
-  if (cleanInterests.length > 0) parts.push(`Interests: ${cleanInterests.join(', ')}`);
-  return parts.join('\n');
-};
+const normalizeKeyList = (items = []) =>
+  [...new Set(
+    (Array.isArray(items) ? items : [])
+      .map(normalizeSkillKey)
+      .filter(Boolean)
+  )];
 
-/**
- * Build canonical text describing a team's needs and project focus.
- */
-const buildTeamText = ({ requiredSkills = [], requiredInterests = [], description = '' } = {}) => {
-  const cleanSkills = normalizeList(requiredSkills);
-  const cleanInterests = normalizeList(requiredInterests);
-  const cleanDesc = typeof description === 'string' ? description.trim() : '';
-  const parts = [];
-  if (cleanSkills.length > 0) parts.push(`Required skills: ${cleanSkills.join(', ')}`);
-  if (cleanInterests.length > 0) parts.push(`Required interests: ${cleanInterests.join(', ')}`);
-  if (cleanDesc) parts.push(`Project description: ${cleanDesc}`);
-  return parts.join('\n');
-};
+const buildUserProfileText = ({ skills = [] } = {}) => normalizeKeyList(skills).join(', ');
+const buildTeamText = ({ requiredSkills = [] } = {}) => normalizeKeyList(requiredSkills).join(', ');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const normalizeVector = (vec) => {
   if (!Array.isArray(vec) || vec.length === 0) return [];
   let normSq = 0;
-  for (let i = 0; i < vec.length; i++) {
-    normSq += vec[i] * vec[i];
-  }
+  for (let i = 0; i < vec.length; i++) normSq += vec[i] * vec[i];
   const norm = Math.sqrt(normSq);
-  if (norm === 0) return vec;
-  return vec.map((v) => v / norm);
+  return norm === 0 ? vec : vec.map((v) => v / norm);
 };
 
 /**
@@ -62,13 +50,10 @@ const generateEmbedding = async (text) => {
 
   const body = {
     model: `models/${model}`,
-    content: {
-      parts: [{ text: cleanText }]
-    },
+    content: { parts: [{ text: cleanText }] },
     outputDimensionality
   };
 
-  // gemini-embedding-001 supports taskType; newer models like gemini-embedding-2 omit it
   if (model.startsWith('gemini-embedding-001')) {
     body.taskType = 'SEMANTIC_SIMILARITY';
   }
@@ -134,63 +119,161 @@ const cosineSimilarity = (vecA, vecB) => {
   }
 
   const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  if (denom === 0) return 0;
-  return dot / denom;
+  return denom === 0 ? 0 : dot / denom;
 };
 
 /**
- * Compute hybrid match score (semantic embedding + exact skill + exact interest overlap).
- * Falls back cleanly to exact skill matching when either embedding is missing.
+ * Fast read-only lookup of cached per-skill embeddings from MongoDB.
+ * Returns Map<lowercaseSkill, number[]>.
  */
-const calculateMatchScore = ({
+const getSkillEmbeddingsMap = async (skills = []) => {
+  const keys = normalizeKeyList(skills);
+  const map = new Map();
+  if (keys.length === 0) return map;
+
+  const docs = await SkillEmbedding.find({ skill: { $in: keys } }).lean();
+  for (const doc of docs) {
+    if (Array.isArray(doc.embedding) && doc.embedding.length > 0) {
+      map.set(doc.skill, doc.embedding);
+    }
+  }
+  return map;
+};
+
+/**
+ * Ensure every skill in the list has a cached embedding in MongoDB.
+ * Only calls the Gemini API for skills not already cached (unless force=true).
+ */
+const ensureSkillEmbeddings = async (skills = [], { force = false, delayMs = 120 } = {}) => {
+  const keys = normalizeKeyList(skills);
+  if (keys.length === 0) return new Map();
+
+  const map = force ? new Map() : await getSkillEmbeddingsMap(keys);
+  const missing = keys.filter((k) => !map.has(k));
+
+  for (const skill of missing) {
+    const embedding = await generateEmbedding(skill);
+    if (embedding) {
+      await SkillEmbedding.findOneAndUpdate(
+        { skill },
+        { $set: { skill, embedding } },
+        { upsert: true }
+      );
+      map.set(skill, embedding);
+    }
+    if (delayMs > 0) await sleep(delayMs);
+  }
+
+  return map;
+};
+
+/**
+ * Compute per-skill best-match average score (skills-only).
+ * For each required team skill, finds the best-matching student skill:
+ *   - exact match -> 1.0
+ *   - otherwise   -> calibrated cosine similarity between individual skill embeddings
+ */
+const calculatePerSkillMatchScore = ({
   userSkills = [],
   userInterests = [],
-  userEmbedding = [],
   teamSkills = [],
   teamInterests = [],
-  teamEmbedding = []
+  skillEmbeddingsMap = new Map()
 } = {}) => {
-  const cleanUserSkills = normalizeList(userSkills).map((s) => s.toLowerCase());
-  const cleanUserInterests = normalizeList(userInterests).map((i) => i.toLowerCase());
-  const cleanTeamSkills = normalizeList(teamSkills).map((s) => s.toLowerCase());
-  const cleanTeamInterests = normalizeList(teamInterests).map((i) => i.toLowerCase());
+  const cleanUserSkills = normalizeKeyList(userSkills);
+  const cleanTeamSkills = normalizeKeyList(teamSkills);
+  const cleanUserInterests = normalizeKeyList(userInterests);
+  const cleanTeamInterests = normalizeKeyList(teamInterests);
 
   const matchedSkills = cleanTeamSkills.filter((s) => cleanUserSkills.includes(s));
   const matchedInterests = cleanTeamInterests.filter((i) => cleanUserInterests.includes(i));
 
-  const skillScore = cleanTeamSkills.length > 0 ? matchedSkills.length / cleanTeamSkills.length : 0;
-  const interestScore = cleanTeamInterests.length > 0 ? matchedInterests.length / cleanTeamInterests.length : 0;
-
-  const hasValidEmbeddings =
-    Array.isArray(userEmbedding) &&
-    Array.isArray(teamEmbedding) &&
-    userEmbedding.length > 0 &&
-    userEmbedding.length === teamEmbedding.length;
-
-  if (hasValidEmbeddings) {
-    const rawSimilarity = cosineSimilarity(userEmbedding, teamEmbedding);
-    const semanticScore = Math.max(0, Math.min(1, rawSimilarity));
-    const weighted = 0.6 * semanticScore + 0.25 * skillScore + 0.15 * interestScore;
+  if (cleanTeamSkills.length === 0 || cleanUserSkills.length === 0) {
     return {
-      matchScore: Math.round(weighted * 100),
+      matchScore: 0,
       matchedSkills,
       matchedInterests,
-      matchMethod: 'hybrid'
+      skillMatches: [],
+      matchMethod: 'exact'
     };
   }
 
+  const floor = process.env.SKILL_SIM_FLOOR !== undefined
+    ? Number(process.env.SKILL_SIM_FLOOR)
+    : 0.78;
+  const ceiling = process.env.SKILL_SIM_CEILING !== undefined
+    ? Number(process.env.SKILL_SIM_CEILING)
+    : 0.94;
+
+  let totalScore = 0;
+  let usedEmbeddings = false;
+  const skillMatches = [];
+
+  for (const reqSkill of cleanTeamSkills) {
+    if (cleanUserSkills.includes(reqSkill)) {
+      totalScore += 1;
+      skillMatches.push({
+        requiredSkill: reqSkill,
+        matchedSkill: reqSkill,
+        rawSimilarity: 1,
+        score: 100,
+        exact: true
+      });
+      continue;
+    }
+
+    const reqVec = skillEmbeddingsMap.get(reqSkill);
+    let bestScore = 0;
+    let bestRaw = 0;
+    let bestUserSkill = null;
+
+    if (reqVec) {
+      for (const userSkill of cleanUserSkills) {
+        const userVec = skillEmbeddingsMap.get(userSkill);
+        if (!userVec) continue;
+        usedEmbeddings = true;
+        const rawSim = cosineSimilarity(reqVec, userVec);
+        const calibrated = Math.max(0, Math.min(1, (rawSim - floor) / (ceiling - floor)));
+        if (calibrated > bestScore || (calibrated === bestScore && rawSim > bestRaw)) {
+          bestScore = calibrated;
+          bestRaw = rawSim;
+          bestUserSkill = userSkill;
+        }
+      }
+    }
+
+    totalScore += bestScore;
+    skillMatches.push({
+      requiredSkill: reqSkill,
+      matchedSkill: bestScore > 0 ? bestUserSkill : null,
+      rawSimilarity: Number(bestRaw.toFixed(4)),
+      score: Math.round(bestScore * 100),
+      exact: false
+    });
+  }
+
   return {
-    matchScore: Math.round(skillScore * 100),
+    matchScore: Math.round((totalScore / cleanTeamSkills.length) * 100),
     matchedSkills,
     matchedInterests,
-    matchMethod: 'exact'
+    skillMatches,
+    matchMethod: usedEmbeddings ? 'per-skill' : 'exact'
   };
 };
 
+// Backwards-compatible alias
+const calculateMatchScore = calculatePerSkillMatchScore;
+
 module.exports = {
+  normalizeSkillKey,
+  normalizeList,
+  normalizeKeyList,
   buildUserProfileText,
   buildTeamText,
   generateEmbedding,
   cosineSimilarity,
+  getSkillEmbeddingsMap,
+  ensureSkillEmbeddings,
+  calculatePerSkillMatchScore,
   calculateMatchScore
 };

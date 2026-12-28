@@ -1,26 +1,20 @@
 /**
- * One-time script to generate and store Gemini embeddings for existing
- * users and teams that do not yet have cached vectors.
+ * One-time script to generate and cache per-skill Gemini embeddings in SkillEmbedding.
  *
  * Usage:
  *   node scripts/backfillEmbeddings.js
- *   node scripts/backfillEmbeddings.js --force   # re-embed all records
+ *   node scripts/backfillEmbeddings.js --force   # re-embed all unique skills
  */
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Team = require('../models/Team');
-const {
-  buildUserProfileText,
-  buildTeamText,
-  generateEmbedding
-} = require('../utils/embeddingMatcher');
+const SkillEmbedding = require('../models/SkillEmbedding');
+const { normalizeKeyList, ensureSkillEmbeddings } = require('../utils/embeddingMatcher');
 
 dotenv.config();
 
 const FORCE = process.argv.includes('--force');
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const run = async () => {
   if (!process.env.GEMINI_API_KEY) {
@@ -32,41 +26,20 @@ const run = async () => {
   await mongoose.connect(mongoUri);
   console.log('Connected to MongoDB');
 
-  const userQuery = FORCE ? {} : { $or: [{ embedding: { $exists: false } }, { embedding: { $size: 0 } }] };
-  const users = await User.find(userQuery).select('name skills interests embedding');
-  let usersUpdated = 0;
+  const users = await User.find({}).select('skills').lean();
+  const teams = await Team.find({}).select('requiredSkills').lean();
 
-  for (const user of users) {
-    const text = buildUserProfileText({ skills: user.skills, interests: user.interests });
-    if (!text) continue;
-    const embedding = await generateEmbedding(text);
-    if (embedding) {
-      await User.updateOne({ _id: user._id }, { $set: { embedding } });
-      usersUpdated++;
-    }
-    await sleep(150);
-  }
+  const allSkills = normalizeKeyList([
+    ...users.flatMap((u) => u.skills || []),
+    ...teams.flatMap((t) => t.requiredSkills || [])
+  ]);
 
-  const teamQuery = FORCE ? {} : { $or: [{ embedding: { $exists: false } }, { embedding: { $size: 0 } }] };
-  const teams = await Team.find(teamQuery).select('name description requiredSkills requiredInterests embedding');
-  let teamsUpdated = 0;
+  console.log(`Found ${allSkills.length} unique skills across ${users.length} users and ${teams.length} teams.`);
 
-  for (const team of teams) {
-    const text = buildTeamText({
-      requiredSkills: team.requiredSkills,
-      requiredInterests: team.requiredInterests,
-      description: team.description
-    });
-    if (!text) continue;
-    const embedding = await generateEmbedding(text);
-    if (embedding) {
-      await Team.updateOne({ _id: team._id }, { $set: { embedding } });
-      teamsUpdated++;
-    }
-    await sleep(150);
-  }
+  const beforeCount = FORCE ? 0 : await SkillEmbedding.countDocuments({ skill: { $in: allSkills } });
+  const map = await ensureSkillEmbeddings(allSkills, { force: FORCE, delayMs: 120 });
 
-  console.log(`Backfill complete. Updated ${usersUpdated}/${users.length} users and ${teamsUpdated}/${teams.length} teams.`);
+  console.log(`Backfill complete. Cached ${map.size}/${allSkills.length} skills (newly embedded: ${map.size - beforeCount}).`);
   await mongoose.disconnect();
 };
 
