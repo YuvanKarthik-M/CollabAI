@@ -63,7 +63,7 @@ export default function Auth({ setUser }) {
   };
 
   return (
-    <div className="min-h-[80vh] flex flex-col md:flex-row items-center justify-center px-6 max-w-6xl mx-auto gap-12 lg:gap-24">
+    <div className="min-h-[80vh] flex flex-col md:flex-row items-center justify-center px-2 sm:px-6 max-w-6xl mx-auto gap-8 md:gap-12 lg:gap-24">
       
       {/* Left Column: Branding */}
       <div className="w-full md:w-1/2 flex flex-col justify-center text-left space-y-8">
@@ -74,11 +74,11 @@ export default function Auth({ setUser }) {
           >
             <ArrowLeft size={14} /> Back to Teams &amp; Events
           </Link>
-          <h1 className="text-6xl lg:text-7xl font-black tracking-tight select-none flex items-center drop-shadow-[0_0_35px_rgba(59,130,246,0.75)] filter">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight select-none flex items-center drop-shadow-[0_0_35px_rgba(59,130,246,0.75)] filter">
             <span className="text-white">Collab</span>
             <span className="text-blue-500">AI</span>
           </h1>
-          <p className="text-xl font-medium text-slate-400 mt-1">
+          <p className="text-base sm:text-xl font-medium text-slate-400 mt-1">
             Student Teams & Event Collaboration Platform
           </p>
         </div>

@@ -13,10 +13,10 @@ export function MatchBadge({ score, compact = false }) {
   const cls = score >= 80
     ? 'bg-emerald-950/80 text-emerald-400 border-emerald-800/70'
     : score >= 50
-    ? 'bg-blue-950/80 text-blue-400 border-blue-800/70'
-    : score > 0
-    ? 'bg-slate-800 text-slate-400 border-slate-700'
-    : 'bg-slate-900 text-slate-500 border-slate-800';
+      ? 'bg-blue-950/80 text-blue-400 border-blue-800/70'
+      : score > 0
+        ? 'bg-slate-800 text-slate-400 border-slate-700'
+        : 'bg-slate-900 text-slate-500 border-slate-800';
   const Icon = score >= 80 ? Zap : score >= 50 ? TrendingUp : null;
   if (compact && score === 0) return null;
   return (
@@ -61,9 +61,8 @@ export function AlertBanner({ alert, onClose }) {
   const ok = alert.type === 'success';
   const msg = alert.message || alert.text;
   return (
-    <div className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between ${
-      ok ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300' : 'bg-red-950/60 border-red-800/80 text-red-300'
-    }`}>
+    <div className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between ${ok ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300' : 'bg-red-950/60 border-red-800/80 text-red-300'
+      }`}>
       <span className="flex items-center gap-2">{ok ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />} {msg}</span>
       <button onClick={onClose} className="text-slate-400 hover:text-white font-bold px-2 cursor-pointer">✕</button>
     </div>
@@ -98,7 +97,7 @@ export function EventMetaGrid({ event, accent = 'blue' }) {
     { icon: Users, text: event.type === 'team' ? `Max ${event.maxTeamSize} Members` : 'Individual', color: 'text-amber-400' },
   ];
   return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
       {items.map(({ icon: Icon, text, color, cap }, i) => (
         <div key={i} className="flex items-center gap-1.5 text-slate-300 bg-slate-800/60 p-2 rounded-xl border border-slate-800">
           <Icon size={14} className={`${color} shrink-0`} />

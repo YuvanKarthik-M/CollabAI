@@ -279,7 +279,7 @@ export default function TeamDetails({ user }) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 sticky top-24">
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
           <TeamChat teamId={team._id} user={user} />
         </div>
       </div>

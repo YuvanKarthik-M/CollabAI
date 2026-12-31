@@ -91,7 +91,7 @@ export default function TeamChat({ teamId, user }) {
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[calc(100vh-120px)] sticky top-20 shadow-xl overflow-hidden">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[440px] lg:h-[calc(100vh-120px)] shadow-xl overflow-hidden">
       <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 backdrop-blur-xs">
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />

@@ -46,16 +46,16 @@ export default function PublicHome() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800">
-        <div className="flex gap-2">
+        <div className="flex gap-1 sm:gap-2 overflow-x-auto max-w-full">
           {[['teams', Users, `Teams (${teams.length})`], ['events', Award, `Events (${events.length})`]].map(([key, Icon, label]) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+              className={`pb-3 px-3 sm:px-4 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === key ? 'border-blue-500 text-blue-400' : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Icon size={17} /> {label}
+              <Icon size={16} /> {label}
             </button>
           ))}
         </div>

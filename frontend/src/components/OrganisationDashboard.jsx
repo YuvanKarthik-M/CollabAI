@@ -185,7 +185,7 @@ export default function OrganisationDashboard({ currentUser }) {
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             <div><label className={LABEL_CLS}>Event Title *</label><input type="text" placeholder="e.g. National AI Hackathon 2026" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} required className={INPUT_CLS} /></div>
             <div><label className={LABEL_CLS}>Description *</label><textarea placeholder="Problem statements, timeline, guidelines..." value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} required rows={3} className={INPUT_CLS} /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className={LABEL_CLS}>Category</label>
                 <select value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} className={INPUT_CLS}>
                   {['Hackathon', 'Coding Contest', 'Workshop', 'Paper Presentation', 'Project Expo'].map(c => <option key={c} value={c}>{c}</option>)}

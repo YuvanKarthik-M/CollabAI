@@ -101,12 +101,12 @@ export default function AdminDashboard() {
         <StatCard label="Total Events" value={loadingStats ? '...' : stats?.totalEvents || 0} icon={Calendar} tone="blue" />
       </div>
 
-      <div className="flex border-b border-slate-800 gap-2">
+      <div className="flex border-b border-slate-800 gap-1 sm:gap-2 overflow-x-auto">
         {tabs.map(([key, Icon, label]) => (
-          <button key={key} onClick={() => setActiveTab(key)} className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 cursor-pointer transition-all ${
+          <button key={key} onClick={() => setActiveTab(key)} className={`pb-3 px-3 sm:px-4 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 cursor-pointer transition-all whitespace-nowrap shrink-0 ${
             activeTab === key ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}>
-            <Icon size={17} /> {label}
+            <Icon size={16} /> {label}
           </button>
         ))}
       </div>

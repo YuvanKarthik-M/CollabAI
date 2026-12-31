@@ -29,7 +29,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 font-sans text-slate-100">
-      <nav className="flex flex-col sm:flex-row justify-between items-center bg-slate-900 border-b border-slate-800 px-6 py-4 sticky top-0 z-40 gap-4 sm:gap-0">
+      <nav className="flex flex-col sm:flex-row justify-between items-center bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3.5 sm:py-4 sticky top-0 z-40 gap-3 sm:gap-0">
         <div className="flex items-center gap-3">
           <Link to="/" className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center">
             <span>Collab</span><span className="text-blue-500">AI</span>
@@ -50,7 +50,7 @@ export default function App() {
         </div>
         
         {user ? (
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:gap-5">
             {/* Navigation items based on role */}
             {user.role === 'admin' ? (
               <Link 
@@ -107,7 +107,7 @@ export default function App() {
         )}
       </nav>
 
-      <main className="p-6 max-w-7xl mx-auto">
+      <main className="p-4 sm:p-6 max-w-7xl mx-auto">
         <Routes>
           {!user ? (
             /* PUBLIC ROUTES */
