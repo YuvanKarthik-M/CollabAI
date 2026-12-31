@@ -2,9 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import io from 'socket.io-client';
 import { Send, MessageSquare } from 'lucide-react';
+import { API_URL, SOCKET_URL } from '../services/api';
 
-// Initialize socket outside or inside with memoization
-const socket = io('http://localhost:5000', { autoConnect: true });
+// Initialize socket using configured server URL
+const socket = io(SOCKET_URL, { autoConnect: true });
 
 export default function TeamChat({ teamId, user }) {
   const [messages, setMessages] = useState([]);
@@ -35,7 +36,7 @@ export default function TeamChat({ teamId, user }) {
           ? user.token 
           : `Bearer ${user.token}`;
 
-        const res = await axios.get(`http://localhost:5000/api/teams/${teamId}/messages`, {
+        const res = await axios.get(`${API_URL}/teams/${teamId}/messages`, {
           headers: { Authorization: token }
         });
         setMessages(res.data);

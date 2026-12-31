@@ -2,11 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Users, PlusCircle, Send, Calendar, CheckCircle, XCircle, Bell, Sparkles, Code, Shield, Mail, Crown, ArrowRight, Award, AlertCircle, Check, TrendingUp, X } from 'lucide-react';
-import { registerTeamForEvent } from '../services/api';
+import { registerTeamForEvent, API_URL as API } from '../services/api';
 import SkillSelect from './SkillSelect';
 import { computeMatchScore, MatchBadge, MatchBar, Modal, AlertBanner, EventMetaGrid, TagList } from './ui';
 
-const API = 'http://localhost:5000/api';
 const EMPTY_FORM = { name: '', eventName: '', description: '', requiredSkills: [], requiredInterests: '' };
 
 export default function Teams({ user }) {

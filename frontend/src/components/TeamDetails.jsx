@@ -4,10 +4,8 @@ import axios from 'axios';
 import { ArrowLeft, Calendar, Users, Code, Sparkles, ToggleLeft, ToggleRight, Mail, Crown, Settings, UserPlus, Search, Send, Clock, Award, CheckCircle, AlertCircle, TrendingUp, Check, LogOut, UserMinus } from 'lucide-react';
 import TeamChat from './TeamChat';
 import SkillSelect from './SkillSelect';
-import { getActiveEvents, registerTeamForEvent, unregisterTeamFromEvent, leaveTeam as leaveTeamApi, removeTeamMember as removeTeamMemberApi } from '../services/api';
+import { getActiveEvents, registerTeamForEvent, unregisterTeamFromEvent, leaveTeam as leaveTeamApi, removeTeamMember as removeTeamMemberApi, API_URL as API } from '../services/api';
 import { Modal, AlertBanner, MatchBadge, TagList } from './ui';
-
-const API = 'http://localhost:5000/api';
 
 export default function TeamDetails({ user }) {
   const { id } = useParams();
