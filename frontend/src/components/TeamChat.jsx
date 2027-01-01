@@ -92,15 +92,15 @@ export default function TeamChat({ teamId, user }) {
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[440px] lg:h-[calc(100vh-120px)] shadow-xl overflow-hidden">
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 backdrop-blur-xs">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col h-[440px] lg:h-[calc(100vh-120px)] shadow-2xl shadow-blue-950/30 overflow-hidden">
+      <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/95 backdrop-blur-xs">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
           <h3 className="font-bold text-sm text-slate-100 flex items-center gap-1.5">
-            <MessageSquare size={16} className="text-blue-500" /> Team Chat
+            <MessageSquare size={16} className="text-cyan-400" /> Team Chat
           </h3>
         </div>
-        <span className="text-[11px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-700/60">
           Live
         </span>
       </div>
@@ -122,8 +122,8 @@ export default function TeamChat({ teamId, user }) {
                 <div
                   className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed wrap-break-word shadow-sm ${
                     isMe
-                      ? 'bg-blue-600 text-white rounded-br-none'
-                      : 'bg-slate-800 text-slate-200 border border-slate-700/80 rounded-bl-none'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-br-none shadow-blue-600/20'
+                      : 'bg-slate-800/90 text-slate-200 border border-slate-700/80 rounded-bl-none'
                   }`}
                 >
                   {m.text}
@@ -134,18 +134,18 @@ export default function TeamChat({ teamId, user }) {
         )}
       </div>
 
-      <form onSubmit={handleSendMessage} className="p-3 border-t border-slate-800 bg-slate-900/60 flex gap-2">
+      <form onSubmit={handleSendMessage} className="p-3 border-t border-slate-800 bg-slate-900/80 flex gap-2">
         <input
           type="text"
           placeholder="Type a message..."
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="flex-1 bg-slate-800 border border-slate-700 text-slate-100 text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-blue-500 placeholder-slate-500 transition-colors"
+          className="flex-1 bg-slate-800 border border-slate-700 text-slate-100 text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-cyan-500 placeholder-slate-500 transition-colors"
         />
         <button
           type="submit"
           disabled={!text.trim()}
-          className="bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white p-2.5 rounded-xl transition-all cursor-pointer"
+          className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 text-white p-2.5 rounded-xl transition-all cursor-pointer shadow-md shadow-blue-600/20"
         >
           <Send size={15} />
         </button>

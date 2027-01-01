@@ -67,10 +67,13 @@ const getTeams = async (req, res) => {
       .populate('requests', 'name email skills interests')
       .populate('invitations', 'name email skills interests'); // <-- Populates invited student details
 
-    // Load all needed per-skill embeddings in one query
+    // Load all needed per-skill embeddings in one query (user, teams, and applicants on led teams)
     const allSkillsToLoad = [
       ...(user.skills || []),
-      ...allTeams.flatMap(t => t.requiredSkills || [])
+      ...allTeams.flatMap(t => [
+        ...(t.requiredSkills || []),
+        ...(t.requests || []).flatMap(r => r.skills || [])
+      ])
     ];
     const skillEmbeddingsMap = await getSkillEmbeddingsMap(allSkillsToLoad);
 
@@ -82,6 +85,35 @@ const getTeams = async (req, res) => {
       const teamObj = team.toObject();
 
       if (isMember) {
+        // Attach per-skill embedding match scores to incoming join requests for the leader
+        const isLeader = (team.creator?._id || team.creator)?.toString() === req.user._id.toString();
+        if (isLeader && Array.isArray(teamObj.requests) && teamObj.requests.length > 0) {
+          teamObj.requests = teamObj.requests
+            .map(student => {
+              const {
+                matchScore,
+                matchedSkills,
+                matchedInterests,
+                skillMatches,
+                matchMethod
+              } = calculatePerSkillMatchScore({
+                userSkills: student.skills,
+                userInterests: student.interests,
+                teamSkills: team.requiredSkills,
+                teamInterests: team.requiredInterests,
+                skillEmbeddingsMap
+              });
+              return {
+                ...student,
+                matchScore,
+                matchedSkills,
+                matchedInterests,
+                skillMatches,
+                matchMethod
+              };
+            })
+            .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+        }
         myTeams.push(teamObj);
       } else if (team.isOpen) {
         const {

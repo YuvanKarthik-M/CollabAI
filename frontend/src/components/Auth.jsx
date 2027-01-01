@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loginUser, registerUser } from '../services/api';
 import { 
   Mail, Lock, User, LogIn, UserPlus, 
-  Sparkles, MessageSquare, Eye, EyeOff, ShieldCheck,
-  GraduationCap, Building2, ArrowLeft
+  Sparkles, Eye, EyeOff, ShieldCheck,
+  GraduationCap, Building2
 } from 'lucide-react';
 
 export default function Auth({ setUser }) {
@@ -63,17 +63,11 @@ export default function Auth({ setUser }) {
   };
 
   return (
-    <div className="min-h-[80vh] flex flex-col md:flex-row items-center justify-center px-2 sm:px-6 max-w-6xl mx-auto gap-8 md:gap-12 lg:gap-24">
+    <div className="min-h-[80vh] flex flex-col md:flex-row items-center justify-center px-2 sm:px-6 max-w-6xl mx-auto gap-8 md:gap-12 lg:gap-20">
       
       {/* Left Column: Branding */}
       <div className="w-full md:w-1/2 flex flex-col justify-center text-left space-y-8">
         <div>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-blue-400 transition-colors mb-5"
-          >
-            <ArrowLeft size={14} /> Back to Teams &amp; Events
-          </Link>
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight select-none flex items-center drop-shadow-[0_0_35px_rgba(59,130,246,0.75)] filter">
             <span className="text-white">Collab</span>
             <span className="text-blue-500">AI</span>

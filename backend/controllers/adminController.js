@@ -1,21 +1,33 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Team = require('../models/Team');
 const Message = require('../models/Message');
 const Event = require('../models/Event');
+const SiteMetrics = require('../models/SiteMetrics');
 
-// @desc    Get admin analytics (total teams, total organisations, total events)
+// @desc    Get admin analytics (counts, backend health, requests, views)
 // @route   GET /api/admin/stats
 // @access  Private/Admin
 const getAdminStats = async (req, res) => {
   try {
-    const totalTeams = await Team.countDocuments();
-    const totalOrganisations = await User.countDocuments({ role: 'organisation' });
-    const totalEvents = await Event.countDocuments();
+    const [totalTeams, totalOrganisations, totalEvents, totalStudents, metrics] = await Promise.all([
+      Team.countDocuments(),
+      User.countDocuments({ role: 'organisation' }),
+      Event.countDocuments(),
+      User.countDocuments({ role: 'student' }),
+      SiteMetrics.findOne({ key: 'global' }).lean()
+    ]);
 
     res.json({
       totalTeams,
       totalOrganisations,
-      totalEvents
+      totalEvents,
+      totalStudents,
+      totalRequests: metrics?.totalRequests || 0,
+      totalViews: metrics?.totalViews || 0,
+      backendStatus: 'connected',
+      dbConnected: mongoose.connection.readyState === 1,
+      uptimeSeconds: Math.floor(process.uptime())
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

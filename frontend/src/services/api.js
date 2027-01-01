@@ -14,9 +14,11 @@ API.interceptors.request.use((req) => {
   return req;
 });
 
-// Public Browse Endpoints (no auth required)
+// Public Browse & Metrics Endpoints (no auth required)
 export const getPublicTeams = () => API.get('/teams/public');
 export const getPublicEvents = () => API.get('/events/public');
+export const getBackendHealth = () => API.get('/health');
+export const recordVisit = () => API.post('/metrics/visit');
 
 // Auth Endpoints
 export const loginUser = (formData) => API.post('/auth/login', formData);

@@ -163,81 +163,105 @@ export default function TeamDetails({ user }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
+          {/* Vibrant Team Hero Card */}
+          <div className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-blue-950/90 via-indigo-950/75 to-slate-900 p-6 shadow-2xl shadow-blue-950/40 space-y-4">
+            <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-20 h-52 w-52 rounded-full bg-purple-600/20 blur-3xl" />
+
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-2xl font-bold text-slate-100">{team.name}</h1>
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${isLeader ? 'bg-purple-950/60 text-purple-400 border-purple-900/50' : 'bg-emerald-950/60 text-emerald-400 border-emerald-900/50'}`}>
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-white via-blue-100 to-cyan-200 bg-clip-text text-transparent">{team.name}</h1>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${isLeader ? 'bg-purple-950/80 text-purple-300 border-purple-700/60' : 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60'}`}>
                     {isLeader ? 'Team Leader' : 'Team Member'}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap text-xs text-slate-400">
-                  <span className="flex items-center gap-1"><Calendar size={13} className="text-blue-400" /> {team.eventName || 'General Project'}</span>
-                  {team.registeredEvent && <span className="text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1"><CheckCircle size={10} /> Registered</span>}
+                <div className="flex items-center gap-2 flex-wrap text-xs">
+                  <span className="bg-indigo-950/70 text-indigo-300 px-2.5 py-0.5 rounded-md border border-indigo-700/50 flex items-center gap-1 font-medium">
+                    <Calendar size={12} /> {team.eventName || 'General Project'}
+                  </span>
+                  <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${team.isOpen ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60' : 'bg-rose-950/70 text-rose-300 border-rose-800/60'}`}>
+                    {team.isOpen ? 'Recruiting' : 'Closed'}
+                  </span>
+                  {team.registeredEvent && (
+                    <span className="text-[10px] font-bold bg-cyan-950/80 text-cyan-300 border border-cyan-700/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                      <CheckCircle size={10} /> Registered
+                    </span>
+                  )}
                 </div>
               </div>
 
               {isLeader ? (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button onClick={openInviteModal} className="bg-purple-600/20 text-purple-400 border border-purple-600/30 hover:bg-purple-600 hover:text-white text-xs font-semibold py-2 px-3 rounded-xl flex items-center gap-1.5 cursor-pointer"><UserPlus size={14} /> Invite</button>
-                  <button onClick={() => setShowEditModal(true)} className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 rounded-xl border border-slate-700 flex items-center gap-1.5 cursor-pointer"><Settings size={14} /> Edit</button>
-                  <button onClick={handleToggleRecruitment} className="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700 text-xs text-slate-300 cursor-pointer">
-                    Recruiting {team.isOpen ? <ToggleRight size={22} className="text-emerald-500" /> : <ToggleLeft size={22} className="text-slate-500" />}
+                  <button onClick={openInviteModal} className="bg-gradient-to-r from-purple-600/30 to-indigo-600/30 hover:from-purple-600 hover:to-indigo-600 text-purple-200 hover:text-white border border-purple-500/40 text-xs font-semibold py-2 px-3 rounded-xl flex items-center gap-1.5 cursor-pointer transition-all"><UserPlus size={14} /> Invite</button>
+                  <button onClick={() => setShowEditModal(true)} className="bg-slate-900/70 hover:bg-slate-800 text-slate-200 text-xs font-semibold py-2 px-3 rounded-xl border border-slate-700/80 flex items-center gap-1.5 cursor-pointer transition-all"><Settings size={14} /> Edit</button>
+                  <button onClick={handleToggleRecruitment} className="flex items-center gap-1.5 bg-slate-900/70 px-3 py-1.5 rounded-xl border border-slate-700/80 text-xs text-slate-200 cursor-pointer">
+                    Recruiting {team.isOpen ? <ToggleRight size={22} className="text-emerald-400" /> : <ToggleLeft size={22} className="text-slate-500" />}
                   </button>
                 </div>
               ) : (
-                <button onClick={handleLeaveTeam} className="bg-red-950/40 text-red-400 border border-red-800/60 hover:bg-red-900/60 text-xs font-semibold py-2 px-3.5 rounded-xl flex items-center gap-1.5 cursor-pointer">
+                <button onClick={handleLeaveTeam} className="bg-red-950/50 text-red-300 border border-red-700/60 hover:bg-red-900/70 text-xs font-semibold py-2 px-3.5 rounded-xl flex items-center gap-1.5 cursor-pointer transition-all">
                   <LogOut size={14} /> Leave Team
                 </button>
               )}
             </div>
 
-            <div className="bg-slate-950/70 border border-slate-800 p-3.5 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+            <div className={`relative z-10 border p-3.5 rounded-2xl flex items-center justify-between gap-3 flex-wrap backdrop-blur-xs ${
+              team.registeredEvent
+                ? 'bg-emerald-950/40 border-emerald-500/30'
+                : 'bg-slate-950/50 border-blue-400/20'
+            }`}>
               <div className="flex items-center gap-2.5 text-xs">
-                <Award size={18} className="text-blue-400 shrink-0" />
+                <div className={`p-2 rounded-xl border ${team.registeredEvent ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-blue-500/15 border-blue-400/30 text-blue-300'}`}>
+                  <Award size={17} />
+                </div>
                 <div>
-                  <div className="font-bold text-slate-200">{team.registeredEvent ? `Event: ${team.eventName}` : 'Official Event Registration'}</div>
-                  <div className="text-[11px] text-slate-400">{team.registeredEvent ? 'Registered for this competition.' : 'Register for a published event or hackathon.'}</div>
+                  <div className="font-bold text-slate-100">{team.registeredEvent ? `Event: ${team.eventName}` : 'Official Event Registration'}</div>
+                  <div className="text-[11px] text-slate-300/80">{team.registeredEvent ? 'Registered for this competition.' : 'Register for a published event or hackathon.'}</div>
                 </div>
               </div>
               {isLeader && (team.registeredEvent ? (
-                <button onClick={() => handleUnregisterEvent(team.registeredEvent._id || team.registeredEvent)} className="px-3 py-1.5 bg-red-950/60 border border-red-800 text-red-300 text-xs font-semibold rounded-xl cursor-pointer">Unregister</button>
+                <button onClick={() => handleUnregisterEvent(team.registeredEvent._id || team.registeredEvent)} className="px-3 py-1.5 bg-red-950/60 hover:bg-red-900/70 border border-red-700/60 text-red-200 text-xs font-semibold rounded-xl cursor-pointer transition-all">Unregister</button>
               ) : (
-                <button onClick={openEventModal} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl cursor-pointer">Register Event</button>
+                <button onClick={openEventModal} className="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-xl cursor-pointer shadow-md shadow-blue-600/25 transition-all">Register Event</button>
               ))}
             </div>
 
-            <p className="text-sm text-slate-300 leading-relaxed">{team.description}</p>
+            <p className="relative z-10 text-sm text-slate-200/90 leading-relaxed">{team.description}</p>
 
-            <div className="grid md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+            <div className="relative z-10 grid md:grid-cols-2 gap-4 pt-3 border-t border-white/10">
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold uppercase text-slate-500 flex items-center gap-1.5"><Code size={13} className="text-blue-400" /> Required Skills</h4>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Code size={13} className="text-cyan-400" /> Required Skills</h4>
                 <TagList items={team.requiredSkills} tone="blue" emptyText="None specified" />
               </div>
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold uppercase text-slate-500 flex items-center gap-1.5"><Sparkles size={13} className="text-amber-400" /> Required Interests</h4>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Sparkles size={13} className="text-amber-400" /> Required Interests</h4>
                 <TagList items={team.requiredInterests} tone="amber" emptyText="None specified" />
               </div>
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-3">
+          {/* Vibrant Members Roster Card */}
+          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-3 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2"><Users size={18} className="text-blue-500" /> Members ({(team.members?.length || 0) + (team.invitations?.length || 0)})</h3>
-              <span className="text-xs text-slate-400">{team.members?.length || 0} active • {team.invitations?.length || 0} invited</span>
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2"><Users size={18} className="text-cyan-400" /> Members ({(team.members?.length || 0) + (team.invitations?.length || 0)})</h3>
+              <span className="text-[11px] font-semibold bg-slate-800/80 border border-slate-700/70 text-slate-300 px-2.5 py-0.5 rounded-full">{team.members?.length || 0} active • {team.invitations?.length || 0} invited</span>
             </div>
 
             {team.members?.map(m => {
               const memberIsLeader = (m._id || m) === (team.creator?._id || team.creator);
               return (
-                <div key={m._id} className="bg-slate-800/50 border border-slate-800 p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div key={m._id} className="bg-slate-800/50 hover:bg-slate-800/80 border border-slate-800 hover:border-blue-500/30 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-300 font-bold flex items-center justify-center text-xs shrink-0">{m.name?.charAt(0).toUpperCase()}</div>
+                    <div className={`w-9 h-9 rounded-xl font-bold flex items-center justify-center text-xs shrink-0 border ${
+                      memberIsLeader
+                        ? 'bg-gradient-to-br from-purple-500/30 to-indigo-500/30 border-purple-400/30 text-purple-200'
+                        : 'bg-gradient-to-br from-blue-500/30 to-cyan-500/30 border-blue-400/30 text-blue-200'
+                    }`}>{m.name?.charAt(0).toUpperCase()}</div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
                         <span className="truncate">{m.name}</span>
-                        {memberIsLeader && <span className="text-[10px] bg-purple-950/80 text-purple-300 border border-purple-800/60 px-1.5 py-0.5 rounded font-bold flex items-center gap-1"><Crown size={9} /> Leader</span>}
+                        {memberIsLeader && <span className="text-[10px] bg-purple-950/80 text-purple-300 border border-purple-700/60 px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1"><Crown size={9} /> Leader</span>}
                       </div>
                       <div className="text-[11px] text-slate-400 flex items-center gap-1 truncate"><Mail size={10} /> {m.email}</div>
                     </div>
@@ -245,12 +269,12 @@ export default function TeamDetails({ user }) {
                   <div className="flex items-center gap-2 flex-wrap sm:justify-end">
                     <TagList items={m.skills} tone="slate" />
                     {isLeader && !memberIsLeader && (
-                      <button onClick={() => handleRemoveMember(m._id, m.name)} className="bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800/60 text-xs font-semibold py-1 px-2.5 rounded-xl flex items-center gap-1 cursor-pointer">
+                      <button onClick={() => handleRemoveMember(m._id, m.name)} className="bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 text-xs font-semibold py-1 px-2.5 rounded-xl flex items-center gap-1 cursor-pointer transition-all">
                         <UserMinus size={12} /> Remove
                       </button>
                     )}
                     {!isLeader && m._id === user._id && (
-                      <button onClick={handleLeaveTeam} className="bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800/60 text-xs font-semibold py-1 px-2.5 rounded-xl flex items-center gap-1 cursor-pointer">
+                      <button onClick={handleLeaveTeam} className="bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 text-xs font-semibold py-1 px-2.5 rounded-xl flex items-center gap-1 cursor-pointer transition-all">
                         <LogOut size={12} /> Leave
                       </button>
                     )}
@@ -260,15 +284,15 @@ export default function TeamDetails({ user }) {
             })}
 
             {team.invitations?.map(inv => (
-              <div key={inv._id || inv} className="bg-slate-800/30 border border-dashed border-slate-700 p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div key={inv._id || inv} className="bg-slate-800/25 border border-dashed border-amber-700/40 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-purple-950/40 text-purple-400 font-bold flex items-center justify-center text-xs shrink-0">{inv.name ? inv.name.charAt(0).toUpperCase() : '?'}</div>
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-400/30 text-amber-300 font-bold flex items-center justify-center text-xs shrink-0">{inv.name ? inv.name.charAt(0).toUpperCase() : '?'}</div>
                   <div>
-                    <div className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
                       {inv.name || 'Invited Student'}
-                      <span className="text-[10px] bg-amber-950/60 text-amber-400 border border-amber-800/50 px-1.5 py-0.5 rounded flex items-center gap-1"><Clock size={9} /> Invited</span>
+                      <span className="text-[10px] bg-amber-950/70 text-amber-300 border border-amber-700/50 px-1.5 py-0.5 rounded-full flex items-center gap-1"><Clock size={9} /> Invited</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 flex items-center gap-1"><Mail size={10} /> {inv.email}</div>
+                    <div className="text-[11px] text-slate-400 flex items-center gap-1"><Mail size={10} /> {inv.email}</div>
                   </div>
                 </div>
                 <TagList items={inv.skills} tone="slate" />

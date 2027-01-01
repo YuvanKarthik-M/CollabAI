@@ -1,11 +1,26 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createOrgEvent, getMyOrgEvents, updateOrgEvent, deleteOrgEvent } from '../services/api';
 import { Building2, Calendar, Users, Plus, Trash2, Edit, CheckCircle, RefreshCw, AlertCircle, Award, Eye } from 'lucide-react';
-import { Modal, AlertBanner, StatCard, EventMetaGrid } from './ui';
+import { Modal, AlertBanner, EventMetaGrid } from './ui';
 
 const EMPTY_EVENT = { title: '', description: '', category: 'Hackathon', eventDate: '', venue: '', mode: 'online', type: 'team', maxTeamSize: 4, eligibility: 'Open for all students' };
 const INPUT_CLS = 'w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-xs focus:outline-none focus:border-emerald-500';
 const LABEL_CLS = 'block font-semibold uppercase tracking-wider text-slate-400 mb-1 text-[11px]';
+
+function OrgStatCard({ label, value, icon: Icon, glow, iconCls }) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg transition-all hover:border-slate-700">
+      <div className={`pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full blur-2xl opacity-25 ${glow}`} />
+      <div className="relative z-10 flex justify-between items-start gap-2">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">{label}</p>
+          <h3 className="text-3xl font-black text-white mt-1 tabular-nums">{value}</h3>
+        </div>
+        <div className={`p-3 border rounded-2xl shrink-0 ${iconCls}`}><Icon size={20} /></div>
+      </div>
+    </div>
+  );
+}
 
 export default function OrganisationDashboard({ currentUser }) {
   const [events, setEvents] = useState([]);
@@ -76,36 +91,53 @@ export default function OrganisationDashboard({ currentUser }) {
   };
 
   const totalTeams = events.reduce((acc, ev) => acc + (ev.registeredTeams?.length || 0), 0);
+  const activeCount = events.filter(e => e.status === 'active').length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl md:text-3xl font-bold text-white">{currentUser.name}</h1>
-            <span className="px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold rounded-full flex items-center gap-1.5">
-              <Building2 size={13} /> Organization Portal
+      {/* Vibrant Organisation Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-950/90 via-teal-950/70 to-slate-900 p-6 sm:p-8 shadow-2xl shadow-emerald-950/40">
+        <div className="pointer-events-none absolute -top-20 -right-20 h-60 w-60 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <Building2 size={12} /> Organization Portal
             </span>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-white via-emerald-100 to-cyan-200 bg-clip-text text-transparent">
+              {currentUser.name}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300/85">
+              Host &amp; manage hackathons, competitions, and events for student collaboration teams.
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-1">Host &amp; manage hackathons, competitions, and events for student teams.</p>
+
+          <button
+            onClick={openCreate}
+            className="self-start lg:self-auto flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold rounded-xl cursor-pointer shadow-lg shadow-emerald-600/25 transition-all shrink-0"
+          >
+            <Plus size={16} /> Create New Event
+          </button>
         </div>
-        <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl cursor-pointer shrink-0">
-          <Plus size={15} /> Create New Event
-        </button>
-      </div>
+      </section>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard label="Total Hosted Events" value={events.length} icon={Calendar} tone="emerald" />
-        <StatCard label="Registered Teams" value={totalTeams} icon={Users} tone="blue" />
-        <StatCard label="Active Events" value={events.filter(e => e.status === 'active').length} icon={CheckCircle} tone="purple" />
+      {/* Vibrant KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <OrgStatCard label="Total Hosted Events" value={events.length} icon={Calendar} glow="bg-emerald-500" iconCls="bg-emerald-500/10 border-emerald-500/25 text-emerald-300" />
+        <OrgStatCard label="Registered Teams" value={totalTeams} icon={Users} glow="bg-cyan-500" iconCls="bg-cyan-500/10 border-cyan-500/25 text-cyan-300" />
+        <OrgStatCard label="Active Events" value={activeCount} icon={CheckCircle} glow="bg-purple-500" iconCls="bg-purple-500/10 border-purple-500/25 text-purple-300" />
       </div>
 
+      {/* Events List */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2"><Award className="text-emerald-500" size={18} /> My Published Events ({events.length})</h2>
-          <button onClick={fetchMyEvents} className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl cursor-pointer">
+        <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <Award className="text-emerald-400" size={19} /> My Published Events ({events.length})
+          </h2>
+          <button onClick={fetchMyEvents} className="text-xs text-slate-300 hover:text-white flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl cursor-pointer transition-colors">
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
         </div>
@@ -116,34 +148,34 @@ export default function OrganisationDashboard({ currentUser }) {
           <div className="bg-slate-900 border border-slate-800 p-10 rounded-2xl text-center space-y-3">
             <Calendar size={32} className="mx-auto text-slate-600" />
             <h3 className="text-sm font-bold text-slate-300">No Events Published Yet</h3>
-            <button onClick={openCreate} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl cursor-pointer">+ Create Event Now</button>
+            <button onClick={openCreate} className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold rounded-xl cursor-pointer">+ Create Event Now</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {events.map((ev) => (
-              <div key={ev._id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 flex flex-col justify-between relative overflow-hidden">
-                <div className={`absolute top-0 left-0 right-0 h-1 ${ev.status === 'suspended' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-                <div className="space-y-2.5">
+              <div key={ev._id} className="relative overflow-hidden bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-5 space-y-3 flex flex-col justify-between transition-all hover:shadow-xl hover:shadow-emerald-950/40 group">
+                <div className={`absolute top-0 left-0 right-0 h-1 ${ev.status === 'suspended' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400'}`} />
+                <div className="space-y-2.5 pt-1">
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/60">{ev.category || 'Hackathon'}</span>
-                      <h3 className="text-lg font-bold text-white mt-1">{ev.title}</h3>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-950/80 text-purple-300 border border-purple-700/60">{ev.category || 'Hackathon'}</span>
+                      <h3 className="text-lg font-bold text-white mt-1.5 group-hover:text-emerald-300 transition-colors">{ev.title}</h3>
                     </div>
-                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${ev.status === 'suspended' ? 'bg-amber-950 text-amber-400 border-amber-800' : 'bg-emerald-950 text-emerald-400 border-emerald-800'}`}>
+                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${ev.status === 'suspended' ? 'bg-amber-950/80 text-amber-300 border-amber-700/60' : 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60'}`}>
                       {ev.status === 'suspended' ? 'Suspended' : 'Active'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300 line-clamp-2">{ev.description}</p>
+                  <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">{ev.description}</p>
                   <EventMetaGrid event={ev} accent="emerald" />
                   <p className="text-[11px] text-slate-400"><b className="text-slate-300">Eligibility:</b> {ev.eligibility}</p>
                 </div>
                 <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-                  <button onClick={() => setViewingEvent(ev)} className="px-3 py-1.5 bg-blue-950/60 border border-blue-800/80 text-blue-300 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer hover:bg-blue-900/60">
+                  <button onClick={() => setViewingEvent(ev)} className="px-3 py-1.5 bg-blue-950/60 border border-blue-700/60 text-blue-300 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer hover:bg-blue-900/60 transition-colors">
                     <Eye size={13} /> Teams ({ev.registeredTeams?.length || 0})
                   </button>
                   <div className="flex gap-2">
-                    <button onClick={() => openEdit(ev)} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer"><Edit size={13} /> Edit</button>
-                    <button onClick={() => setEventToDelete(ev)} className="px-3 py-1.5 bg-red-950/60 border border-red-800/80 hover:bg-red-900 text-red-300 text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer"><Trash2 size={13} /> Delete</button>
+                    <button onClick={() => openEdit(ev)} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer transition-colors"><Edit size={13} /> Edit</button>
+                    <button onClick={() => setEventToDelete(ev)} className="px-3 py-1.5 bg-red-950/60 border border-red-800/80 hover:bg-red-900 text-red-300 text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer transition-colors"><Trash2 size={13} /> Delete</button>
                   </div>
                 </div>
               </div>
@@ -210,7 +242,7 @@ export default function OrganisationDashboard({ currentUser }) {
             <div><label className={LABEL_CLS}>Eligibility</label><textarea value={formData.eligibility} onChange={e => setFormData({ ...formData, eligibility: e.target.value })} rows={2} className={INPUT_CLS} /></div>
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
               <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 bg-slate-800 text-slate-300 font-semibold rounded-xl cursor-pointer">Cancel</button>
-              <button type="submit" disabled={submitting} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60">
+              <button type="submit" disabled={submitting} className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60">
                 {submitting ? 'Saving...' : editingEvent ? 'Update Event' : 'Publish Event'}
               </button>
             </div>

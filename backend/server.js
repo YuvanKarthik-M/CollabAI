@@ -33,6 +33,19 @@ app.use(express.json());
 
 // Import Database Models
 const Message = require('./models/Message');
+const SiteMetrics = require('./models/SiteMetrics');
+
+// Track total API requests (non-blocking)
+app.use('/api', (req, res, next) => {
+  if (mongoose.connection.readyState === 1) {
+    SiteMetrics.updateOne(
+      { key: 'global' },
+      { $inc: { totalRequests: 1 } },
+      { upsert: true }
+    ).catch(() => {});
+  }
+  next();
+});
 
 // Import Route Handlers
 const authRoutes = require('./routes/authRoutes');
@@ -50,7 +63,26 @@ app.use('/api/events', eventRoutes);
 
 // Health Check Route
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: 'CollabAI Server is operational' });
+  res.status(200).json({
+    status: 'ok',
+    message: 'CollabAI Server is operational',
+    dbConnected: mongoose.connection.readyState === 1,
+    uptimeSeconds: Math.floor(process.uptime())
+  });
+});
+
+// Track unique website visit (called once per browser session)
+app.post('/api/metrics/visit', async (req, res) => {
+  try {
+    const metrics = await SiteMetrics.findOneAndUpdate(
+      { key: 'global' },
+      { $inc: { totalViews: 1 } },
+      { upsert: true, new: true }
+    );
+    res.status(200).json({ totalViews: metrics.totalViews });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to record visit' });
+  }
 });
 
 // Socket.io Real-Time In-Team Chat Events
